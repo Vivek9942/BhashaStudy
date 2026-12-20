@@ -24,12 +24,13 @@ Success response example:
 
 Validation: transcript length 30–30,000 characters; style one of `short`, `detailed`, `exam`.
 
-The service needs `GROQ_API_KEY` in the **backend environment**. Optional `GROQ_MODEL` defaults to `openai/gpt-oss-20b`. Do not commit API keys or put them in browser scripts.
+The endpoint is **disabled by default**. Set `BHASHASTUDY_ENABLE_NOTES=true` only in a private development backend. The service also needs `GROQ_API_KEY` in the **backend environment**. Optional `GROQ_MODEL` defaults to `openai/gpt-oss-20b`. Do not commit API keys or put them in browser scripts.
 
 ### Run a local backend (development only)
 
 ```powershell
 python -m pip install -r requirements.txt pytest
+$env:BHASHASTUDY_ENABLE_NOTES = "true"
 $env:GROQ_API_KEY = "your-private-key"
 python -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000
 ```
@@ -43,7 +44,7 @@ Serve `frontend/` via a local development web server on port 5500 (the backend C
 
 Do **not** commit a local override that unintentionally changes production frontend routing. The default frontend API target remains the existing production backend, where `/api/notes` is **not deployed**; using the development frontend against that production backend will return an error for notes until a separate development backend exists.
 
-### Checks
+**Security warning:** This feature flag is only a deployment safeguard, not authentication. Never expose an enabled notes endpoint publicly without authorization, abuse protection and rate limiting.\n\n### Checks
 
 GitHub Actions runs syntax and mocked tests on pushes to `develop`. Locally:
 
