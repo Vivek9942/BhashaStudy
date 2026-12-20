@@ -104,6 +104,11 @@
                     Convert your transcript into study notes. AI-generated content
                     may contain mistakes; verify important facts.
                 </p>
+                <label for="notes-transcript-input" class="field-label">Review or correct the transcript</label>
+                <textarea id="notes-transcript-input" class="notes-transcript-input"
+                    rows="6" maxlength="30000"
+                    aria-describedby="notes-transcript-help"></textarea>
+                <p id="notes-transcript-help" class="input-help">Changes here affect only the notes request; they do not change the original transcript.</p>
                 <label for="notes-style" class="field-label">Choose note style</label>
                 <select id="notes-style">
                     <option value="exam">Exam-oriented notes</option>
@@ -117,7 +122,10 @@
                 <section id="notes-result" hidden aria-label="Generated study notes">
                     <div class="result-heading notes-heading">
                         <h3>Your study notes</h3>
-                        <button id="copy-notes-button" class="copy-button" type="button">Copy notes</button>
+                        <div class="notes-actions">
+                            <button id="copy-notes-button" class="copy-button" type="button">Copy notes</button>
+                            <button id="download-notes-button" class="copy-button" type="button">Download .txt</button>
+                        </div>
                     </div>
                     <div id="notes-output" class="notes-output"></div>
                 </section>
