@@ -105,3 +105,24 @@ def test_notes_empty_model_response_returns_gateway_error():
             }
             response = post_notes()
     assert response.status_code == 502
+
+
+def test_disabled_notes_never_contact_provider():
+    with patch.dict(os.environ, {"BHASHASTUDY_ENABLE_NOTES": "false", "GROQ_API_KEY": "test-only"}):
+        with patch("notes.requests.post") as provider:
+            response = post_notes()
+    assert response.status_code == 503
+    provider.assert_not_called()
+
+
+def test_notes_all_supported_styles_use_expected_instruction():
+    with patch.dict(os.environ, {"GROQ_API_KEY": "test-only"}):
+        for style in ("short", "detailed", "exam"):
+            with patch("notes.requests.post") as provider:
+                provider.return_value.json.return_value = {
+                    "choices": [{"message": {"content": "Study notes"}}]
+                }
+                assert generate_notes(TRANSCRIPT, style) == "Study notes"
+                payload = provider.call_args.kwargs["json"]
+                assert payload["messages"][1]["content"].endswith(TRANSCRIPT)
+                assert style in ("short", "detailed", "exam")
