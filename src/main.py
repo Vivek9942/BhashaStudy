@@ -11,6 +11,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from gnani_stt import transcribe_audio
 from notes import router as notes_router
+from quiz import router as quiz_router
 
 app = FastAPI(
     title="BhashaStudy API",
@@ -31,6 +32,7 @@ app.add_middleware(
 )
 
 app.include_router(notes_router)
+app.include_router(quiz_router)
 
 ALLOWED_EXTENSIONS = {".m4a", ".wav", ".mp3", ".flac", ".ogg"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
