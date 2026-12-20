@@ -354,3 +354,47 @@ footer {
         font-size: 18px;
     }
 }
+
+/* Study notes — added on the develop branch only */
+.feature-description {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+}
+.field-label {
+    display: block;
+    margin: 18px 0 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.primary-action {
+    width: 100%;
+    margin-top: 18px;
+    padding: 14px 18px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--primary);
+    color: white;
+    font-weight: 700;
+    cursor: pointer;
+}
+.primary-action:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+.notes-heading {
+    margin-top: 24px;
+}
+.notes-heading h3 {
+    font-size: 16px;
+}
+.notes-output {
+    margin-top: 14px;
+    padding: 18px;
+    border-radius: 12px;
+    background: #f7f7ff;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
