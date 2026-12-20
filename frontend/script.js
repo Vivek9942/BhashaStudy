@@ -12,7 +12,7 @@ const copyButton = document.getElementById("copy-button");
 // Override the backend when running a development deployment, if needed.
 const API_BASE_URL = (
     window.BHASHASTUDY_API_BASE_URL || "https://bhashastudy.onrender.com"
-).replace(/\\/$/, "");
+).replace(/\/$/, "");
 const API_URL = `${API_BASE_URL}/api/transcribe`;
 const NOTES_API_URL = `${API_BASE_URL}/api/notes`;
 const notesSection = document.getElementById("notes-section");
