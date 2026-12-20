@@ -72,3 +72,16 @@ node --check frontend/script.js
 - Validate model output quality; notes must not promise perfect factual accuracy.
 - Verify stable CORS, hosting and rollback, and secure production configuration.
 - Keep `main` unchanged until the user explicitly approves deployment.
+
+## Phase 3: lecture quiz (development only)
+
+`POST /api/quiz` accepts `{"transcript": "...", "count": 5}`, where count is 3–10.
+Returns 4-option MCQs with `correct_index` and an explanation. Generated output is validated before being sent to the browser.
+
+- The new quiz panel appears after a transcript is available.
+- Users may choose 3, 5 or 10 questions and select answers.
+- Checking answers calculates a score and shows explanations in the browser.
+- The API is **disabled by default**. Enable only in an isolated private development environment with `BHASHASTUDY_ENABLE_QUIZ=true` and `GROQ_API_KEY` configured privately.
+- No server-side user accounts or progress storage yet. Quiz questions and score live only in the browser session.
+- Model-generated questions may contain errors. Do not expose the endpoint publicly without authentication, rate limits, and cost controls.
+- CI includes mocked quiz tests. No real Groq calls are made in CI.
