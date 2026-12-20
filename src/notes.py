@@ -4,7 +4,7 @@ import os
 
 import requests
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 router = APIRouter(prefix="/api", tags=["Study notes"])
 
@@ -15,6 +15,14 @@ DEFAULT_MODEL = "openai/gpt-oss-20b"
 class NotesRequest(BaseModel):
     transcript: str = Field(min_length=30, max_length=30000)
     style: str = Field(default="exam", pattern="^(short|detailed|exam)$")
+
+    @field_validator("transcript")
+    @classmethod
+    def validate_meaningful_transcript(cls, transcript: str) -> str:
+        cleaned = transcript.strip()
+        if len(cleaned) < 30 or not any(char.isalnum() for char in cleaned):
+            raise ValueError("A non-empty transcript of at least 30 characters is required.")
+        return cleaned
 
 
 class NotesResponse(BaseModel):
@@ -68,10 +76,21 @@ def generate_notes(transcript: str, style: str) -> str:
 
 @router.post("/notes", response_model=NotesResponse)
 def create_notes(payload: NotesRequest):
+    # Disabled by default to protect API credits until isolated testing and
+    # authenticated, rate-limited access are ready for a public deployment.
+    if os.getenv("BHASHASTUDY_ENABLE_NOTES", "").lower() != "true":
+        raise HTTPException(
+            status_code=503,
+            detail="AI study notes are not enabled on this server.",
+        )
     try:
         notes = generate_notes(payload.transcript, payload.style)
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        # Do not expose service configuration or provider exception details.
+        raise HTTPException(
+            status_code=503,
+            detail="AI study notes are temporarily unavailable.",
+        ) from exc
     except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
         # Never forward response bodies or secrets from a third-party provider.
         raise HTTPException(
