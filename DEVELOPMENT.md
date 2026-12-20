@@ -1,20 +1,64 @@
-# BhashaStudy 2.0 — Development Notes
+# BhashaStudy 2.0 — Development branch
 
-This branch is an isolated work-in-progress. The deployed `main` branch is not changed.
+**Status:** Work in progress. `main` and the existing Render services are not modified.
 
-## Phase 1: study notes API (initial implementation)
+## Phase 1: AI study notes
 
-- `POST /api/notes` accepts JSON `{"transcript": "...", "style": "short|detailed|exam"}`.
-- A configured `GROQ_API_KEY` is required server-side; never place it in the frontend or Git.
-- `GROQ_MODEL` is optional (default: `openai/gpt-oss-20b`).
-- Requests are bounded and the service returns generic upstream errors rather than leaking provider responses.
-- New tests mock the external service and do **not** consume API credits.
-- The existing transcription endpoint and frontend remain unchanged.
+After audio transcription, the development frontend now displays an optional **AI Study Notes** panel with three styles (short, detailed, exam-oriented). It displays generated notes as plain text to avoid injecting AI-produced markup into the page, and includes progress, error, and copy controls.
 
-**Not production-ready yet.** Run all existing and new tests, configure credentials privately in a separate test deployment, and verify functionality before designing the frontend or merging to `main`.
+### Backend API
 
-## Next
-1. Confirm the complete test suite and integration behavior.
-2. Add study-notes controls to the development frontend.
-3. Add loading, empty/error states and integration tests.
-4. Do not merge or redeploy the existing public resume application without approval.
+`POST /api/notes`
+
+Request example:
+
+```json
+{"transcript":"A sufficiently long lecture transcript with at least 30 characters.","style":"exam"}
+```
+
+Success response example:
+
+```json
+{"success":true,"notes":"...","style":"exam"}
+```
+
+Validation: transcript length 30–30,000 characters; style one of `short`, `detailed`, `exam`.
+
+The service needs `GROQ_API_KEY` in the **backend environment**. Optional `GROQ_MODEL` defaults to `openai/gpt-oss-20b`. Do not commit API keys or put them in browser scripts.
+
+### Run a local backend (development only)
+
+```powershell
+python -m pip install -r requirements.txt pytest
+$env:GROQ_API_KEY = "your-private-key"
+python -m uvicorn main:app --app-dir src --host 127.0.0.1 --port 8000
+```
+
+Serve `frontend/` via a local development web server on port 5500 (the backend CORS allowlist currently includes localhost:5500). For development, set the backend URL **before** loading `script.js`, for example:
+
+```html
+<script>window.BHASHASTUDY_API_BASE_URL = "http://127.0.0.1:8000";</script>
+<script src="script.js"></script>
+```
+
+Do **not** commit a local override that unintentionally changes production frontend routing. The default frontend API target remains the existing production backend, where `/api/notes` is **not deployed**; using the development frontend against that production backend will return an error for notes until a separate development backend exists.
+
+### Checks
+
+GitHub Actions runs syntax and mocked tests on pushes to `develop`. Locally:
+
+```powershell
+python -m pytest -q tests/test_api.py tests/test_stt_unit.py tests/test_notes.py
+node --check frontend/script.js
+```
+
+`tests/test_stt.py` is a live integration test and intentionally excluded from CI because it needs private credentials and can consume Gnani API credits.
+
+### Before release
+
+- Configure and test `GROQ_API_KEY` in a separately hosted backend.
+- Add abuse prevention and rate limiting before exposing an unauthenticated paid LLM endpoint.
+- Test the full UI and Hindi/English transcription plus notes end to end.
+- Validate model output quality; notes must not promise perfect factual accuracy.
+- Verify stable CORS, hosting and rollback, and secure production configuration.
+- Keep `main` unchanged until the user explicitly approves deployment.
