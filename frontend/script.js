@@ -173,6 +173,16 @@ generateNotesButton.addEventListener("click", async () => {
     }
 });
 
+// Do not leave stale generated notes visible after the source or format changes.
+for (const control of [notesTranscriptInput, notesStyle]) {
+    control.addEventListener("input", () => {
+        notesResult.hidden = true;
+        notesOutput.textContent = "";
+        notesMessage.textContent = "";
+        notesMessage.className = "message";
+    });
+}
+
 copyNotesButton.addEventListener("click", async () => {
     try {
         await navigator.clipboard.writeText(notesOutput.textContent);
