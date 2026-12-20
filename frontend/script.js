@@ -15,6 +15,7 @@ const API_BASE_URL = (
 ).replace(/\/$/, "");
 const API_URL = `${API_BASE_URL}/api/transcribe`;
 const NOTES_API_URL = `${API_BASE_URL}/api/notes`;
+const QUIZ_API_URL = `${API_BASE_URL}/api/quiz`;
 const notesSection = document.getElementById("notes-section");
 const notesStyle = document.getElementById("notes-style");
 const generateNotesButton = document.getElementById("generate-notes-button");
@@ -24,6 +25,14 @@ const notesOutput = document.getElementById("notes-output");
 const copyNotesButton = document.getElementById("copy-notes-button");
 const downloadNotesButton = document.getElementById("download-notes-button");
 const notesTranscriptInput = document.getElementById("notes-transcript-input");
+const quizSection = document.getElementById("quiz-section");
+const quizCount = document.getElementById("quiz-count");
+const generateQuizButton = document.getElementById("generate-quiz-button");
+const quizMessage = document.getElementById("quiz-message");
+const quizForm = document.getElementById("quiz-form");
+const quizQuestions = document.getElementById("quiz-questions");
+const quizScore = document.getElementById("quiz-score");
+let activeQuiz = [];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const allowedExtensions = [".m4a", ".wav", ".mp3", ".flac", ".ogg"];
@@ -38,6 +47,8 @@ audioInput.addEventListener("change", () => {
     notesSection.hidden = true;
     notesResult.hidden = true;
     notesTranscriptInput.value = "";
+    resetQuiz();
+    quizSection.hidden = true;
 });
 
 form.addEventListener("submit", async (event) => {
@@ -76,6 +87,8 @@ form.addEventListener("submit", async (event) => {
     resultSection.hidden = true;
     notesSection.hidden = true;
     notesResult.hidden = true;
+    resetQuiz();
+    quizSection.hidden = true;
     showMessage("Uploading audio and generating your transcript...", "");
 
     try {
@@ -98,6 +111,7 @@ form.addEventListener("submit", async (event) => {
         notesResult.hidden = true;
         notesMessage.textContent = "";
         notesTranscriptInput.value = (data.transcript || "").slice(0, 30000);
+        quizSection.hidden = !(data.transcript || "").trim();
         showMessage("Transcription completed successfully.", "success");
     } catch (error) {
         showMessage(
@@ -213,3 +227,104 @@ downloadNotesButton.addEventListener("click", () => {
     anchor.remove();
     URL.revokeObjectURL(url);
 });
+
+
+function resetQuiz() {
+    activeQuiz = [];
+    quizQuestions.replaceChildren();
+    quizForm.hidden = true;
+    document.getElementById("grade-quiz-button").disabled = false;
+    quizScore.hidden = true;
+    quizScore.textContent = "";
+    quizMessage.textContent = "";
+    quizMessage.className = "message";
+}
+
+function quizStatus(text, type) {
+    quizMessage.textContent = text;
+    quizMessage.className = type ? `message ${type}` : "message";
+}
+
+generateQuizButton.addEventListener("click", async () => {
+    const transcript = notesTranscriptInput.value.trim();
+    if (transcript.length < 30 || transcript.length > 30000) {
+        quizStatus("Review the transcript first (30–30,000 characters).", "error");
+        return;
+    }
+    resetQuiz();
+    generateQuizButton.disabled = true;
+    generateQuizButton.textContent = "Generating quiz...";
+    quizStatus("Preparing questions from your lecture...", "");
+    try {
+        const response = await fetch(QUIZ_API_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({transcript, count: Number(quizCount.value)}),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(typeof data.detail === "string" ? data.detail : "Quiz generation failed.");
+        }
+        if (!Array.isArray(data.questions) || !data.questions.length) {
+            throw new Error("The quiz service returned no questions.");
+        }
+        activeQuiz = data.questions;
+        renderQuiz();
+        quizForm.hidden = false;
+        quizStatus("Your quiz is ready. Select one answer per question.", "success");
+    } catch (error) {
+        quizStatus(error instanceof TypeError ? "Cannot connect to the quiz API." : error.message, "error");
+    } finally {
+        generateQuizButton.disabled = false;
+        generateQuizButton.textContent = "Generate practice quiz →";
+    }
+});
+
+function renderQuiz() {
+    quizQuestions.replaceChildren();
+    activeQuiz.forEach((item, index) => {
+        const fieldset = document.createElement("fieldset");
+        fieldset.className = "quiz-question";
+        const legend = document.createElement("legend");
+        legend.textContent = `${index + 1}. ${item.question}`;
+        fieldset.appendChild(legend);
+        item.options.forEach((option, optionIndex) => {
+            const label = document.createElement("label");
+            label.className = "quiz-option";
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = `quiz-q-${index}`;
+            radio.value = String(optionIndex);
+            label.append(radio, document.createTextNode(" " + option));
+            fieldset.appendChild(label);
+        });
+        quizQuestions.appendChild(fieldset);
+    });
+}
+
+quizForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!activeQuiz.length) return;
+    let correct = 0;
+    activeQuiz.forEach((question, index) => {
+        const selected = quizForm.querySelector(
+            `input[name="quiz-q-${index}"]:checked`
+        );
+        const isCorrect = selected && Number(selected.value) === question.correct_index;
+        if (isCorrect) correct++;
+        const fieldset = quizQuestions.children[index];
+        const feedback = document.createElement("p");
+        feedback.className = "quiz-feedback";
+        feedback.textContent = `${isCorrect ? "Correct" : "Not correct"} — Answer: ${question.options[question.correct_index]}. ${question.explanation}`;
+        const previous = fieldset.querySelector(".quiz-feedback");
+        if (previous) previous.remove();
+        fieldset.appendChild(feedback);
+        fieldset.querySelectorAll("input").forEach(input => input.disabled = true);
+    });
+    quizScore.textContent = `Your score: ${correct} / ${activeQuiz.length}`;
+    quizScore.hidden = false;
+    document.getElementById("grade-quiz-button").disabled = true;
+});
+
+quizCount.addEventListener("change", resetQuiz);
+notesTranscriptInput.addEventListener("input", resetQuiz);
