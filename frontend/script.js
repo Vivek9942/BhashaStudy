@@ -9,7 +9,19 @@ const resultSection = document.getElementById("result-section");
 const transcriptElement = document.getElementById("transcript");
 const copyButton = document.getElementById("copy-button");
 
-const API_URL = "https://bhashastudy.onrender.com/api/transcribe";
+// Override the backend when running a development deployment, if needed.
+const API_BASE_URL = (
+    window.BHASHASTUDY_API_BASE_URL || "https://bhashastudy.onrender.com"
+).replace(/\\/$/, "");
+const API_URL = `${API_BASE_URL}/api/transcribe`;
+const NOTES_API_URL = `${API_BASE_URL}/api/notes`;
+const notesSection = document.getElementById("notes-section");
+const notesStyle = document.getElementById("notes-style");
+const generateNotesButton = document.getElementById("generate-notes-button");
+const notesMessage = document.getElementById("notes-message");
+const notesResult = document.getElementById("notes-result");
+const notesOutput = document.getElementById("notes-output");
+const copyNotesButton = document.getElementById("copy-notes-button");
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const allowedExtensions = [".m4a", ".wav", ".mp3", ".flac", ".ogg"];
@@ -21,6 +33,8 @@ audioInput.addEventListener("change", () => {
     message.textContent = "";
     message.className = "message";
     resultSection.hidden = true;
+    notesSection.hidden = true;
+    notesResult.hidden = true;
 });
 
 form.addEventListener("submit", async (event) => {
@@ -57,6 +71,8 @@ form.addEventListener("submit", async (event) => {
     transcribeButton.disabled = true;
     transcribeButton.textContent = "Transcribing...";
     resultSection.hidden = true;
+    notesSection.hidden = true;
+    notesResult.hidden = true;
     showMessage("Uploading audio and generating your transcript...", "");
 
     try {
@@ -75,6 +91,9 @@ form.addEventListener("submit", async (event) => {
 
         transcriptElement.textContent = data.transcript || "";
         resultSection.hidden = false;
+        notesSection.hidden = !(data.transcript || "").trim();
+        notesResult.hidden = true;
+        notesMessage.textContent = "";
         showMessage("Transcription completed successfully.", "success");
     } catch (error) {
         showMessage(
@@ -105,4 +124,61 @@ copyButton.addEventListener("click", async () => {
 function showMessage(text, type) {
     message.textContent = text;
     message.className = type ? `message ${type}` : "message";
+}
+
+
+generateNotesButton.addEventListener("click", async () => {
+    const transcript = transcriptElement.textContent.trim();
+    if (transcript.length < 30) {
+        showNotesMessage("A transcript of at least 30 characters is required.", "error");
+        return;
+    }
+    generateNotesButton.disabled = true;
+    generateNotesButton.textContent = "Generating notes...";
+    notesResult.hidden = true;
+    showNotesMessage("Creating notes from your transcript...", "");
+    try {
+        const response = await fetch(NOTES_API_URL, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({transcript, style: notesStyle.value}),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(
+                typeof data.detail === "string"
+                    ? data.detail
+                    : "Study notes are unavailable. Check that the development backend is running."
+            );
+        }
+        // Render as plain text so model output cannot inject HTML.
+        notesOutput.textContent = data.notes || "";
+        notesResult.hidden = false;
+        showNotesMessage("Your study notes are ready.", "success");
+    } catch (error) {
+        showNotesMessage(
+            error instanceof TypeError
+                ? "Cannot reach the notes API. Please try again later."
+                : error.message,
+            "error"
+        );
+    } finally {
+        generateNotesButton.disabled = false;
+        generateNotesButton.innerHTML =
+            'Generate study notes <span aria-hidden="true">→</span>';
+    }
+});
+
+copyNotesButton.addEventListener("click", async () => {
+    try {
+        await navigator.clipboard.writeText(notesOutput.textContent);
+        showNotesMessage("Study notes copied to clipboard.", "success");
+    } catch {
+        showNotesMessage("Copy was blocked. Select and copy the notes manually.", "error");
+    }
+});
+
+function showNotesMessage(text, type) {
+    notesMessage.textContent = text;
+    notesMessage.className = type ? `message ${type}` : "message";
 }
