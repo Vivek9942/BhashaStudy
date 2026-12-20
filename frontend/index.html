@@ -92,6 +92,36 @@
                 </div>
                 <p id="transcript" class="transcript" lang="hi"></p>
             </section>
+
+            <section id="notes-section" class="result-section" hidden aria-label="AI study notes">
+                <div class="result-heading">
+                    <div>
+                        <p class="step-label">STEP 02 · OPTIONAL</p>
+                        <h2>AI Study Notes</h2>
+                    </div>
+                </div>
+                <p class="feature-description">
+                    Convert your transcript into study notes. AI-generated content
+                    may contain mistakes; verify important facts.
+                </p>
+                <label for="notes-style" class="field-label">Choose note style</label>
+                <select id="notes-style">
+                    <option value="exam">Exam-oriented notes</option>
+                    <option value="short">Short summary</option>
+                    <option value="detailed">Detailed notes</option>
+                </select>
+                <button id="generate-notes-button" class="primary-action" type="button">
+                    Generate study notes <span aria-hidden="true">→</span>
+                </button>
+                <div id="notes-message" class="message" role="status" aria-live="polite"></div>
+                <section id="notes-result" hidden aria-label="Generated study notes">
+                    <div class="result-heading notes-heading">
+                        <h3>Your study notes</h3>
+                        <button id="copy-notes-button" class="copy-button" type="button">Copy notes</button>
+                    </div>
+                    <div id="notes-output" class="notes-output"></div>
+                </section>
+            </section>
         </section>
 
         <p class="privacy-note">
