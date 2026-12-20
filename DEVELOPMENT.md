@@ -4,7 +4,7 @@
 
 ## Phase 1: AI study notes
 
-After audio transcription, the development frontend now displays an optional **AI Study Notes** panel with three styles (short, detailed, exam-oriented). It displays generated notes as plain text to avoid injecting AI-produced markup into the page, and includes progress, error, and copy controls.
+After audio transcription, the development frontend now displays an optional **AI Study Notes** panel with three styles (short, detailed, exam-oriented). Users can review/correct the transcript before generation, copy notes, or download them as a UTF-8 text file. It displays generated notes as plain text to avoid injecting AI-produced markup into the page, and includes progress, error, and copy controls.
 
 ### Backend API
 
@@ -44,7 +44,9 @@ Serve `frontend/` via a local development web server on port 5500 (the backend C
 
 Do **not** commit a local override that unintentionally changes production frontend routing. The default frontend API target remains the existing production backend, where `/api/notes` is **not deployed**; using the development frontend against that production backend will return an error for notes until a separate development backend exists.
 
-**Security warning:** This feature flag is only a deployment safeguard, not authentication. Never expose an enabled notes endpoint publicly without authorization, abuse protection and rate limiting.\n\n### Checks
+**Security warning:** This feature flag is only a deployment safeguard, not authentication. Never expose an enabled notes endpoint publicly without authorization, abuse protection and rate limiting.
+
+### Checks
 
 GitHub Actions runs syntax and mocked tests on pushes to `develop`. Locally:
 
@@ -54,6 +56,13 @@ node --check frontend/script.js
 ```
 
 `tests/test_stt.py` is a live integration test and intentionally excluded from CI because it needs private credentials and can consume Gnani API credits.
+
+### Phase 2: frontend polishing
+
+- Notes can be generated from a reviewed transcript (original transcription is retained).
+- Changing the transcript or note style clears any stale notes.
+- Plain-text `.txt` download is available without adding dependencies.
+- These frontend features are only on `develop` and are not published on the resume URL.
 
 ### Before release
 
