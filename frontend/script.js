@@ -22,6 +22,8 @@ const notesMessage = document.getElementById("notes-message");
 const notesResult = document.getElementById("notes-result");
 const notesOutput = document.getElementById("notes-output");
 const copyNotesButton = document.getElementById("copy-notes-button");
+const downloadNotesButton = document.getElementById("download-notes-button");
+const notesTranscriptInput = document.getElementById("notes-transcript-input");
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const allowedExtensions = [".m4a", ".wav", ".mp3", ".flac", ".ogg"];
@@ -35,6 +37,7 @@ audioInput.addEventListener("change", () => {
     resultSection.hidden = true;
     notesSection.hidden = true;
     notesResult.hidden = true;
+    notesTranscriptInput.value = "";
 });
 
 form.addEventListener("submit", async (event) => {
@@ -94,6 +97,7 @@ form.addEventListener("submit", async (event) => {
         notesSection.hidden = !(data.transcript || "").trim();
         notesResult.hidden = true;
         notesMessage.textContent = "";
+        notesTranscriptInput.value = (data.transcript || "").slice(0, 30000);
         showMessage("Transcription completed successfully.", "success");
     } catch (error) {
         showMessage(
@@ -128,9 +132,9 @@ function showMessage(text, type) {
 
 
 generateNotesButton.addEventListener("click", async () => {
-    const transcript = transcriptElement.textContent.trim();
-    if (transcript.length < 30) {
-        showNotesMessage("A transcript of at least 30 characters is required.", "error");
+    const transcript = notesTranscriptInput.value.trim();
+    if (transcript.length < 30 || transcript.length > 30000) {
+        showNotesMessage("Provide a transcript between 30 and 30,000 characters.", "error");
         return;
     }
     generateNotesButton.disabled = true;
@@ -182,3 +186,20 @@ function showNotesMessage(text, type) {
     notesMessage.textContent = text;
     notesMessage.className = type ? `message ${type}` : "message";
 }
+
+downloadNotesButton.addEventListener("click", () => {
+    const notes = notesOutput.textContent.trim();
+    if (!notes) {
+        showNotesMessage("Generate notes before downloading.", "error");
+        return;
+    }
+    const blob = new Blob([notes + "\n"], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "bhashastudy-" + notesStyle.value + "-notes.txt";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+});
