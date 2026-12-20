@@ -130,6 +130,29 @@
                     <div id="notes-output" class="notes-output"></div>
                 </section>
             </section>
+
+            <section id="quiz-section" class="result-section" hidden aria-label="Practice quiz">
+                <div class="result-heading">
+                    <div>
+                        <p class="step-label">STEP 03 · OPTIONAL</p>
+                        <h2>Practice Quiz</h2>
+                    </div>
+                </div>
+                <p class="feature-description">Test your understanding with multiple-choice questions based on your transcript. Generated answers may need verification.</p>
+                <label for="quiz-count" class="field-label">Number of questions</label>
+                <select id="quiz-count">
+                    <option value="3">3 questions</option>
+                    <option value="5" selected>5 questions</option>
+                    <option value="10">10 questions</option>
+                </select>
+                <button id="generate-quiz-button" class="primary-action" type="button">Generate practice quiz →</button>
+                <div id="quiz-message" class="message" role="status" aria-live="polite"></div>
+                <form id="quiz-form" hidden>
+                    <div id="quiz-questions"></div>
+                    <button type="submit" class="primary-action" id="grade-quiz-button">Check my answers</button>
+                </form>
+                <div id="quiz-score" class="quiz-score" role="status" aria-live="polite" hidden></div>
+            </section>
         </section>
 
         <p class="privacy-note">
