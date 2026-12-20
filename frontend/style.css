@@ -398,3 +398,32 @@ footer {
     overflow-wrap: anywhere;
     font-size: 14px;
 }
+
+.notes-transcript-input {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    color: #20263b;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.65;
+    resize: vertical;
+}
+.notes-transcript-input:focus-visible {
+    outline: 3px solid rgb(91 85 231 / 22%);
+    outline-offset: 2px;
+}
+.input-help {
+    margin: 8px 0 16px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+.notes-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
