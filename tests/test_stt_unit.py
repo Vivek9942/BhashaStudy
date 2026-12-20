@@ -2,6 +2,7 @@
 import os
 import sys
 import unittest
+import tempfile
 from pathlib import Path
 from unittest.mock import patch, Mock
 
@@ -26,11 +27,14 @@ class TestTranscribeAudio(unittest.TestCase):
                     )
                 )
 
-                with patch("gnani_stt.requests.post", return_value=mock_response):
-                    with self.assertRaisesRegex(
-                        RuntimeError, "HTTP 401"
-                    ):
-                        transcribe_audio(PROJECT_ROOT / "sample.m4a")
+                with tempfile.NamedTemporaryFile(suffix=".m4a") as audio:
+                    audio.write(b"fake audio for request mock")
+                    audio.flush()
+                    with patch("gnani_stt.requests.post", return_value=mock_response):
+                        with self.assertRaisesRegex(
+                            RuntimeError, "HTTP 401"
+                        ):
+                            transcribe_audio(audio.name)
 
         def test_missing_api_key(self):
             with patch.dict(os.environ, {}, clear=True):
